@@ -48,8 +48,14 @@ if (!rootManifest.workspaces?.includes('packages/*')) {
 }
 
 const releaseWorkflow = await readFile(join(root, '.github/workflows/publish-gfx.yml'), 'utf8');
-if (!releaseWorkflow.includes('working-directory: packages/gfx') || !releaseWorkflow.includes("tags: ['gfx-v*']")) {
+if (!/^\s+package: packages\/gfx\s*$/m.test(releaseWorkflow) || !releaseWorkflow.includes("tags: ['gfx-v*']")) {
   throw new Error('gfx release workflow is not scoped to packages/gfx gfx-v* tags');
+}
+if (!/uses: forge-ci\/ci\.yml\/actions\/npm-publish@[0-9a-f]{40}\b/.test(releaseWorkflow)) {
+  throw new Error('gfx release workflow must publish through forge-ci/ci.yml/actions/npm-publish pinned to a commit SHA (REL-013)');
+}
+if (/registry-url:/.test(releaseWorkflow)) {
+  throw new Error('gfx release workflow must not set setup-node registry-url (REL-013c)');
 }
 const workflowFiles = (await readdir(join(root, '.github/workflows'))).filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'));
 for (const filename of workflowFiles) {
